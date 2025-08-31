@@ -1,0 +1,116 @@
+<!DOCTYPE HTML>
+<html lang="en-US">
+<head>
+	<meta charset="UTF-8">
+	<title></title>
+</head>
+<body dir="rtl" style="font-family:arial;font-size:20px;">
+	
+<form action="">
+	<div>
+		חייב ID לכל שדה <br/>
+		וגם class="save-in-cookie" לכל שדה<br/>
+		<br/>
+		אפשר להוסיף פרמטר data-cookieid במקום ID<br/>
+		מוסיפים את הפרמטר הזה למקרה ורוצים להציג את אותו ערך במספר שדות
+	</div>
+	
+	<input type="text" name="name" id="name" class="save-in-cookie" />
+	<input type="tel" name="phone" id="phone" class="save-in-cookie" />
+	<input type="email" name="email" id="email" class="save-in-cookie" />
+	
+	<input type="email" name="email" id="email2" data-cookieid="email" class="save-in-cookie" />
+	
+	<select name="subject" id="subject" class="save-in-cookie">
+		<option value="">נושא 1</option>
+		<option value="">נושא 2</option>
+	</select>
+	
+	<input type="radio" name="radio" id="radio1" checked class="save-in-cookie" />
+	<input type="radio" name="radio" id="radio2" class="save-in-cookie" />
+	
+</form>
+
+<script type="text/javascript">
+if( jQuery('.save-in-cookie').length ) {
+	//copy Details key up
+	window.jsonUserDetails = get_cookie('jsonUserDetails') || [];
+	if( typeof window.jsonUserDetails == 'string' ) {
+		window.jsonUserDetails = JSON.parse( window.jsonUserDetails );
+	}
+	for( var i in window.jsonUserDetails ) {
+		var combo = jQuery('select#'+window.jsonUserDetails[i].id).length ? 
+					jQuery('select#'+window.jsonUserDetails[i].id+',select[data-cookieid="'+window.jsonUserDetails[i].id+'"]') : 
+					jQuery('select[data-cookieid="'+window.jsonUserDetails[i].id+'"]');
+		var e = jQuery('#'+window.jsonUserDetails[i].id).length ? 
+				jQuery('#'+window.jsonUserDetails[i].id+',[data-cookieid="'+window.jsonUserDetails[i].id+'"]') : 
+				jQuery('[data-cookieid="'+window.jsonUserDetails[i].id+'"]');
+		if( e.length ) {
+			if( window.jsonUserDetails[i].type == 'radio' || window.jsonUserDetails[i].type == 'checkbox' ) {
+				e.prop('checked',window.jsonUserDetails[i].checked);
+			} else {
+				if( combo.length && combo.find('option:selected').val().length == 0 ) {
+					combo.find('option[value="'+window.jsonUserDetails[i].value+'"]').attr('selected','selected');
+				} else {
+					if( e.val().length == 0 ) {
+						e.val(window.jsonUserDetails[i].value);
+					}
+				}
+			}
+		}
+	};
+	// save user details in cookies
+	jQuery('.save-in-cookie').change(function(){
+		// set cookie
+		var details	= (typeof window.jsonUserDetails == 'string') ? JSON.parse(window.jsonUserDetails) : window.jsonUserDetails;
+		jQuery('.save-in-cookie').each(function(){
+			var exists	= false;
+			var self	= jQuery(this);
+			var type	= self.attr('type');
+			var id		= self.attr('id');
+			var checked	= (type == 'radio' || type == 'checkbox') ? self.is(':checked') : false;
+			var value	= self.val();
+			
+			for( var i in details ) {
+				if( details[i].type == 'radio' || details[i].type == 'checkbox' ) {
+					details[i].checked = jQuery('#'+details[i].id).is(':checked');
+					if( details[i].id == id ) exists = true;
+				} else if( details[i].id == id ) {
+					details[i].value = value;
+					exists = true;
+				}
+			};
+			if( ! exists ) {
+				details.push({
+					id		: id,
+					value	: value,
+					type	: type,
+					checked	: checked
+				});
+			}
+		});
+		window.jsonUserDetails = JSON.stringify(details);
+		set_cookie('jsonUserDetails', window.jsonUserDetails, 6000, 12, 12);
+	});
+}
+// write a cookie
+function set_cookie( name, value, exp_y, exp_m, exp_d ) {
+	var cookie_string = name + "=" + escape ( value );
+	if(exp_y){
+		var expires = new Date ( exp_y, exp_m, exp_d );
+		cookie_string += "; expires=" + expires.toGMTString();
+	};
+	document.cookie = cookie_string;
+};
+// get a cookie
+function get_cookie( cookie_name ) {
+	var results = document.cookie.match('(^|;) ?' + cookie_name + '=([^;]*)(;|$)');
+	if( results )
+		return( unescape( results[2] ) ); 
+	else
+		return false; 
+};
+</script>
+	
+</body>
+</html>
